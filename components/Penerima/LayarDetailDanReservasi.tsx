@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ChevronLeft, Store, Clock, MapPin, CheckCircle, Info, MessageSquare, Star, User } from 'lucide-react';
 import { FiturProps } from '../../types';
 import { ScreenLayout, ScrollableContent, Card, Badge, Section, Button, Input, Header } from '../ui';
+import { dbCreateOrder } from '../../services/databaseService';
 
 // --- LAYAR DETAIL MITRA ---
 export const LayarDetailMitra: React.FC<FiturProps> = ({ goBack, navigate, globalState }) => {
@@ -155,18 +156,25 @@ export const LayarFormReservasi: React.FC<FiturProps> = ({ goBack, navigate, glo
 
   const handleConfirm = () => {
     setIsLoading(true);
+    
+    const newOrder = { 
+      id: Date.now(), 
+      partner: item.partnerName || item.partner, 
+      item: item.name || item.foodName, 
+      quantity: `${qty} Porsi`, 
+      status: 'Active', 
+      date: 'Hari ini', 
+      method: 'pickup', 
+      pickupCode: `ORD-${Math.floor(Math.random()*9000)+1000}` 
+    };
+
+    // 1. Update State Lokal (Optimistic UI)
+    setGlobalState('historyItems', [newOrder, ...(globalState.historyItems || [])]);
+
+    // 2. Kirim ke Google Sheets
+    dbCreateOrder(newOrder, globalState.user?.name || "User");
+
     setTimeout(() => {
-      const newOrder = { 
-        id: Date.now(), 
-        partner: item.partnerName || item.partner, 
-        item: item.name || item.foodName, 
-        quantity: `${qty} Porsi`, 
-        status: 'Active', 
-        date: 'Hari ini', 
-        method: 'pickup', 
-        pickupCode: `ORD-${Math.floor(Math.random()*9000)+1000}` 
-      };
-      setGlobalState('historyItems', [newOrder, ...(globalState.historyItems || [])]);
       setIsLoading(false);
       navigate('RESERVATION_SUCCESS');
     }, 1000);

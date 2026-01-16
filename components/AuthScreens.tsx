@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Mail, User as UserIcon, Lock, Smartphone, Coffee, Shield, Store } from 'lucide-react';
 import { Button, Input, BackButton } from './ui';
 import { ScreenName } from '../types';
+import { dbRegisterUser } from '../services/databaseService';
 
 const MOCK_USERS = [
   { id: 1, email: 'user@gmail.com', password: '123', name: 'Budi Santoso', role: 'USER' },
@@ -114,21 +115,68 @@ export const LoginScreen: React.FC<AuthProps> = ({ navigate, onLoginSuccess }) =
   );
 };
 
-export const SignupScreen: React.FC<AuthProps> = ({ navigate }) => (
-  <div className="flex flex-col h-full bg-white dark:bg-slate-900 p-6 transition-colors">
-    <BackButton onClick={() => navigate('LOGIN')} title="Daftar" />
-    <div className="mt-8">
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50 mb-2">Buat Akun</h2>
-      <p className="text-slate-500 dark:text-slate-400 mb-8 text-sm">Daftar untuk mulai menyelamatkan makanan dan lingkungan.</p>
-      <form className="space-y-4" onSubmit={e => { e.preventDefault(); navigate('VERIFICATION'); }}>
-        <Input label="Nama Lengkap" placeholder="Masukkan nama Anda" />
-        <Input label="Email" type="email" placeholder="nama@email.com" />
-        <Input label="Sandi" type="password" placeholder="••••••••" />
-        <Button type="submit" className="w-full mt-6">Daftar Sekarang</Button>
-      </form>
+export const SignupScreen: React.FC<AuthProps> = ({ navigate }) => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !email || !password) return alert("Mohon lengkapi semua data.");
+
+    setIsLoading(true);
+
+    const newUser = {
+      id: `USR-${Date.now()}`,
+      name,
+      email,
+      password, // In a real app, never send raw passwords. Hash it!
+      role: 'USER',
+      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
+      joinedAt: new Date().toISOString()
+    };
+
+    // Integrate with Database Service (Google Sheets)
+    await dbRegisterUser(newUser);
+
+    setIsLoading(false);
+    navigate('LOGIN');
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-white dark:bg-slate-900 p-6 transition-colors">
+      <BackButton onClick={() => navigate('LOGIN')} title="Daftar" />
+      <div className="mt-8">
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50 mb-2">Buat Akun</h2>
+        <p className="text-slate-500 dark:text-slate-400 mb-8 text-sm">Daftar untuk mulai menyelamatkan makanan dan lingkungan.</p>
+        <form className="space-y-4" onSubmit={handleSignup}>
+          <Input 
+            label="Nama Lengkap" 
+            placeholder="Masukkan nama Anda" 
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Input 
+            label="Email" 
+            type="email" 
+            placeholder="nama@email.com" 
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Input 
+            label="Sandi" 
+            type="password" 
+            placeholder="••••••••" 
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" className="w-full mt-6" isLoading={isLoading}>Daftar Sekarang</Button>
+        </form>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const ForgotPasswordScreen: React.FC<AuthProps> = ({ navigate }) => (
   <div className="p-6 bg-white dark:bg-slate-900 h-full flex flex-col transition-colors">

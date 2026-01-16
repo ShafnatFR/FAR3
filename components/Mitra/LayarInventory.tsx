@@ -1,9 +1,9 @@
 
 import React, { useState } from 'react';
-// Add missing Check icon
-import { Package, Plus, Trash2, Edit2, Search, Clock, Camera, Check } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, Search, Camera, Check } from 'lucide-react';
 import { FiturProps } from '../../types';
 import { ScreenLayout, Header, ScrollableContent, Card, Button, Badge, Input, Section } from '../ui';
+import { dbAddInventory } from '../../services/databaseService';
 
 // --- LAYAR INVENTORY MITRA ---
 export const LayarInventoryMitra: React.FC<FiturProps> = ({ navigate, globalState, setGlobalState, goBack }) => {
@@ -48,7 +48,44 @@ export const LayarInventoryMitra: React.FC<FiturProps> = ({ navigate, globalStat
 };
 
 // --- LAYAR UPLOAD PRODUK ---
-export const LayarUploadProduk: React.FC<FiturProps> = ({ navigate, goBack }) => {
+export const LayarUploadProduk: React.FC<FiturProps> = ({ navigate, goBack, globalState, setGlobalState }) => {
+   const [name, setName] = useState('');
+   const [amount, setAmount] = useState('');
+   const [isLoading, setIsLoading] = useState(false);
+
+   const handleUpload = async () => {
+      if (!name || !amount) return alert("Mohon lengkapi data produk");
+      
+      setIsLoading(true);
+
+      const newItem = {
+          id: Date.now(),
+          name: name,
+          amountValue: parseInt(amount),
+          amountUnit: "Porsi",
+          category: "Makanan Berat",
+          image: "https://picsum.photos/400/200?random=" + Math.floor(Math.random() * 100),
+          qualityPercentage: 100,
+          partnerName: globalState.user?.name || "Mitra",
+          partnerAvatar: globalState.user?.avatar,
+          status: "Buka",
+          distance: "0 km",
+          serviceStart: "Now",
+          serviceEnd: "22:00",
+          rating: 5.0
+      };
+
+      // 1. Update State Lokal (Optimistic UI)
+      const currentInv = globalState.partnerInventory || [];
+      setGlobalState('partnerInventory', [newItem, ...currentInv]);
+
+      // 2. Kirim ke Google Sheets (Background)
+      await dbAddInventory(newItem, globalState.user?.name || "Mitra");
+
+      setIsLoading(false);
+      navigate('SUCCESS');
+   };
+
    return (
       <ScreenLayout>
          <Header title="Tambah Produk" onBack={goBack} />
@@ -59,11 +96,28 @@ export const LayarUploadProduk: React.FC<FiturProps> = ({ navigate, goBack }) =>
             </div>
             <Section title="Informasi Dasar">
                <div className="space-y-4">
-                  <Input label="Nama Makanan" placeholder="Contoh: Nasi Goreng Spesial" />
-                  <Input label="Jumlah Sisa" placeholder="Contoh: 5" type="number" />
+                  <Input 
+                     label="Nama Makanan" 
+                     placeholder="Contoh: Nasi Goreng Spesial" 
+                     value={name}
+                     onChange={(e) => setName(e.target.value)}
+                  />
+                  <Input 
+                     label="Jumlah Sisa" 
+                     placeholder="Contoh: 5" 
+                     type="number" 
+                     value={amount}
+                     onChange={(e) => setAmount(e.target.value)}
+                  />
                </div>
             </Section>
-            <Button className="w-full h-14 rounded-2xl font-black uppercase tracking-widest mt-8" onClick={() => navigate('SUCCESS')}>Upload & Simpan</Button>
+            <Button 
+               className="w-full h-14 rounded-2xl font-black uppercase tracking-widest mt-8" 
+               onClick={handleUpload}
+               isLoading={isLoading}
+            >
+               Upload & Simpan
+            </Button>
          </ScrollableContent>
       </ScreenLayout>
    );

@@ -4,6 +4,7 @@ import { Camera, Sparkles, CheckCircle, AlertCircle, ShieldCheck as ShieldIcon, 
 import { Button, Card, Section, Badge, ScreenLayout, Header, ScrollableContent } from '../ui';
 import { analyzeFoodQuality, QualityAnalysisResult } from '../../services/geminiService';
 import { FiturProps } from '../../types';
+import { dbLogQualityCheck } from '../../services/databaseService';
 
 /**
  * AnalysisDashboard: Merender hasil detail dari analisis Gemini AI (Identik dengan versi original).
@@ -132,6 +133,10 @@ export const LayarQualityCheck: React.FC<FiturProps> = ({ goBack, globalState, s
         { ...analysis, id: Date.now(), image: base64, timestamp: new Date().toISOString() },
         ...history
       ]);
+
+      // Kirim log ke Sheets untuk laporan dampak
+      dbLogQualityCheck(analysis, globalState.user?.name || "User");
+
     } catch (error) {
       console.error("AI Analysis error:", error);
       alert("Terjadi kesalahan teknis saat analisis. Silakan coba kembali.");

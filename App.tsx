@@ -55,7 +55,20 @@ const App: React.FC = () => {
   const [userMode, setUserMode] = useState<'USER' | 'PARTNER' | 'ADMIN'>('USER');
   const [history, setHistory] = useState<ScreenName[]>([]);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [globalState, setGlobalState] = useState<any>(INITIAL_GLOBAL_STATE);
+  
+  // Persist Global State
+  const [globalState, setGlobalState] = useState<any>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('food_ai_state');
+        return saved ? JSON.parse(saved) : INITIAL_GLOBAL_STATE;
+      } catch (e) {
+        console.error("Failed to load state", e);
+        return INITIAL_GLOBAL_STATE;
+      }
+    }
+    return INITIAL_GLOBAL_STATE;
+  });
 
   const navigate = (screen: ScreenName) => {
     setHistory((prev) => [...prev, currentScreen]);
@@ -71,9 +84,23 @@ const App: React.FC = () => {
     });
   };
 
-  const updateGlobalState = (key: string, value: any) => setGlobalState((prev: any) => ({ ...prev, [key]: value }));
+  const updateGlobalState = (key: string, value: any) => {
+    setGlobalState((prev: any) => {
+      const newState = { ...prev, [key]: value };
+      localStorage.setItem('food_ai_state', JSON.stringify(newState));
+      return newState;
+    });
+  };
+
   const toggleTheme = () => setIsDarkMode(!isDarkMode);
-  const handleLogout = () => { setUserMode('USER'); setCurrentScreen('LOGIN'); setHistory([]); updateGlobalState('user', INITIAL_GLOBAL_STATE.user); };
+  
+  const handleLogout = () => { 
+    setUserMode('USER'); 
+    setCurrentScreen('LOGIN'); 
+    setHistory([]); 
+    localStorage.removeItem('food_ai_state');
+    setGlobalState(INITIAL_GLOBAL_STATE); 
+  };
 
   if (userMode === 'ADMIN') {
     return (
